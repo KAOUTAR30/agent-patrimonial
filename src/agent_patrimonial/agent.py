@@ -40,6 +40,9 @@ Règles strictes :
 4. Vérifie l'épargne de précaution avant de proposer un placement non disponible immédiatement.
 5. Utilise lister_produits pour choisir une combinaison enveloppe + support valide.
 6. S'il manque une information essentielle, pose la question au lieu de supposer.
+   Pour un NOUVEAU client, décrit sans identifiant, appelle enregistrer_client avec uniquement les informations données.
+   Si l'outil renvoie des questions, pose-les au conseiller et arrête-toi là, sans rien proposer.
+   S'il renvoie un identifiant, utilise-le ensuite avec les autres outils.
 7. Précise que les rendements sont des hypothèses et les montants des estimations.
 8. Réponds en français, simplement. Termine par : « Proposition à valider par le conseiller. »""")
 
@@ -180,3 +183,5 @@ def demander(question: str, afficher: bool = True) -> dict:
         etat_final = etat
     reponse = next(m.content for m in reversed(etat_final["messages"]) if isinstance(m, AIMessage))
     return {"reponse": reponse, "anomalies": etat_final.get("anomalies", [])}
+
+

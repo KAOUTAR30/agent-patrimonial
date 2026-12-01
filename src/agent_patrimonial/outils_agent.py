@@ -12,7 +12,7 @@ import json
 
 from langchain_core.tools import tool
 
-from agent_patrimonial.donnees import charger_clients
+from agent_patrimonial.donnees import charger_clients, enregistrer_nouveau_client
 from agent_patrimonial.outils.conformite import controler_conformite, epargne_precaution
 from agent_patrimonial.outils.epargne import HYPOTHESES, economie_impot_per, simuler_placement
 from agent_patrimonial.outils.impot import comparer_avec_avis, impot_du_client
@@ -100,5 +100,22 @@ def verifier_conformite(client_id: str, enveloppe: str, support: str, montant: f
     return _client_inconnu(client_id) if c is None else _json(controler_conformite(c, enveloppe, support, montant))
 
 
-OUTILS = [consulter_client, verifier_epargne_precaution, estimer_impot, lister_produits,
+@tool
+def enregistrer_client(fiche: dict) -> str:
+    """Enregistre un NOUVEAU client décrit par le conseiller, qui n'a pas encore d'identifiant.
+    « fiche » contient les informations données, avec ces clés : nom, age, situation_familiale
+    (célibataire, marié, pacsé, divorcé, veuf), enfants_a_charge, statut (actif, retraité, sans emploi),
+    revenu_imposable (annuel), revenu_net_mensuel, depenses_essentielles_mensuelles, mensualites_credits,
+    capacite_epargne_mensuelle, prestations_sociales_mensuelles, pension_alimentaire_versee_annuelle,
+    fiscalite {impot_revenu_annuel, nombre_parts, revenu_fiscal_reference},
+    epargne {compte_courant, livret_a, ldds, assurance_vie, pea, per}, objectif, horizon_annees,
+    profil_risque (prudent, équilibré, dynamique), connaissances (débutant, intermédiaire, expert),
+    perte_max_acceptable_pct. Les montants sont des nombres, sans texte ni symbole €.
+    N'invente AUCUNE valeur : ne mets que ce que le conseiller a dit.
+    Si la fiche est incomplète, l'outil renvoie les questions à poser au conseiller."""
+    return _json(enregistrer_nouveau_client(fiche, CLIENTS))
+
+
+OUTILS = [enregistrer_client, consulter_client, verifier_epargne_precaution, estimer_impot, lister_produits,
           simuler_un_placement, estimer_economie_per, verifier_conformite]
+
