@@ -2,25 +2,32 @@
 L'agent patrimonial (LangGraph + Qwen via Ollama).
 
 Le graphe :
-    agent (Qwen réfléchit) ──► outils (les calculs) ──► agent … ──► contrôle ──► fin
-                                                                     │
+    agent (Qwen réfléchit) ──► outils (les calculs) ──► agent … ──► contrôle ──► validation ──► fin
+                                                                     │            (le conseiller)
                                          réponse à corriger ◄────────┘ (2 essais au plus)
 
 Le nœud CONTRÔLE vérifie la réponse finale avant de la laisser passer :
 1. chaque CHIFFRE de la réponse doit venir d'un outil (ou de la question) : Qwen n'invente pas de montant ;
 2. chaque PRODUIT cité doit avoir été vérifié par l'outil de conformité.
 Si ce n'est pas le cas, la réponse est renvoyée à Qwen avec la liste des problèmes.
+
+Le nœud VALIDATION met le graphe en PAUSE : la proposition attend la décision du conseiller
+(validée, refusée ou à corriger). Chaque analyse est ensuite écrite dans le journal.
 """
 import re
+import time
+import uuid
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_ollama import ChatOllama
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
+from langgraph.types import Command, interrupt
 
-from agent_patrimonial import config
+from agent_patrimonial import config, journal
 from agent_patrimonial.outils_agent import OUTILS
 
 # ---------------------------------------------------------------------
@@ -59,6 +66,7 @@ class Etat(TypedDict):
     messages: Annotated[list, add_messages]    # la conversation, qui s'allonge à chaque étape
     essais: int                                # le nombre de corrections déjà demandées
     anomalies: list                            # les problèmes restants après le contrôle
+    decision: dict                             # la décision du conseiller
 
 
 # ---------------------------------------------------------------------
@@ -142,6 +150,13 @@ def noeud_controle(etat: Etat):
     return {"anomalies": anomalies}
 
 
+def noeud_validation(etat: Etat):
+    """Met le graphe en pause : la proposition attend la décision du conseiller."""
+    reponse = etat["messages"][-1].content
+    decision = interrupt({"proposition": reponse, "anomalies": etat.get("anomalies", [])})
+    return {"decision": decision}
+
+
 def apres_agent(etat: Etat):
     """Le carrefour : des outils demandés → outils ; sinon → contrôle."""
     return "outils" if etat["messages"][-1].tool_calls else "controle"
@@ -149,7 +164,7 @@ def apres_agent(etat: Etat):
 
 def apres_controle(etat: Etat):
     """Après le contrôle : une correction a été demandée → retour à l'agent ; sinon → fin."""
-    return "agent" if isinstance(etat["messages"][-1], HumanMessage) else END
+    return "agent" if isinstance(etat["messages"][-1], HumanMessage) else "validation"
 
 
 # ---------------------------------------------------------------------
@@ -159,29 +174,62 @@ graphe = StateGraph(Etat)
 graphe.add_node("agent", noeud_agent)
 graphe.add_node("outils", ToolNode(OUTILS))
 graphe.add_node("controle", noeud_controle)
+graphe.add_node("validation", noeud_validation)
 graphe.add_edge(START, "agent")
 graphe.add_conditional_edges("agent", apres_agent, {"outils": "outils", "controle": "controle"})
 graphe.add_edge("outils", "agent")
-graphe.add_conditional_edges("controle", apres_controle, {"agent": "agent", END: END})
-agent = graphe.compile()
+graphe.add_conditional_edges("controle", apres_controle, {"agent": "agent", "validation": "validation"})
+graphe.add_edge("validation", END)
+agent = graphe.compile(checkpointer=MemorySaver())       # la mémoire permet de reprendre après la pause
 
 
 # ---------------------------------------------------------------------
-# 6. POSER UNE QUESTION, en affichant les étapes
+# 6. POSER UNE QUESTION, PUIS VALIDER LA PROPOSITION
 # ---------------------------------------------------------------------
 def demander(question: str, afficher: bool = True) -> dict:
-    """Pose une question à l'agent ; renvoie la réponse finale et les anomalies restantes."""
-    etat_final = None
+    """Pose une question à l'agent. Il s'arrête sur une proposition en attente de validation.
+    Renvoie la proposition, les anomalies, et l'identifiant de l'analyse (pour la valider ensuite)."""
+    analyse_id = uuid.uuid4().hex[:8]
+    reglages = {"configurable": {"thread_id": analyse_id}, "recursion_limit": 40}
+    debut = time.time()
     for etat in agent.stream({"messages": [HumanMessage(content=question)], "essais": 0, "anomalies": []},
-                             stream_mode="values", config={"recursion_limit": 40}):
+                             reglages, stream_mode="values"):
         dernier = etat["messages"][-1]
         if afficher and isinstance(dernier, AIMessage) and dernier.tool_calls:
             for appel in dernier.tool_calls:
                 print(f"🔧 {appel['name']} {appel['args']}")
         if afficher and isinstance(dernier, HumanMessage) and dernier.content.startswith("CONTRÔLE"):
             print(f"🛑 {dernier.content[:160]}…")
-        etat_final = etat
-    reponse = next(m.content for m in reversed(etat_final["messages"]) if isinstance(m, AIMessage))
-    return {"reponse": reponse, "anomalies": etat_final.get("anomalies", [])}
+    etat = agent.get_state(reglages).values
+    reponse = next(m.content for m in reversed(etat["messages"]) if isinstance(m, AIMessage))
+    duree = round(time.time() - debut, 1)
+    agent.update_state(reglages, {"decision": {"duree_secondes": duree, "question": question}})
+    return {"analyse_id": analyse_id, "reponse": reponse, "anomalies": etat.get("anomalies", []),
+            "duree_secondes": duree}
 
 
+def valider(analyse_id: str, decision: str, commentaire: str = "") -> dict:
+    """Le conseiller donne sa décision : « validée », « refusée » ou « à corriger ».
+    Le graphe reprend après la pause, et l'analyse est écrite dans le journal."""
+    if decision not in ("validée", "refusée", "à corriger"):
+        raise ValueError("La décision doit être « validée », « refusée » ou « à corriger ».")
+    reglages = {"configurable": {"thread_id": analyse_id}}
+    infos = agent.get_state(reglages).values.get("decision", {})
+    agent.invoke(Command(resume={"decision": decision, "commentaire": commentaire}), reglages)
+    etat = agent.get_state(reglages).values
+
+    messages = etat["messages"]
+    appels = journal.resumer_appels(messages)
+    entree = {
+        "analyse_id": analyse_id,
+        "question": infos.get("question"),
+        "clients": sorted({a["arguments"].get("client_id") for a in appels if a["arguments"].get("client_id")}),
+        "outils_appeles": appels,
+        "corrections_demandees": etat.get("essais", 0),
+        "anomalies": etat.get("anomalies", []),
+        "reponse": next(m.content for m in reversed(messages) if isinstance(m, AIMessage)),
+        "decision": decision, "commentaire": commentaire,
+        "duree_secondes": infos.get("duree_secondes"),
+    }
+    journal.ecrire(entree)
+    return entree

@@ -9,3 +9,4 @@ __pycache__/
 .venv/
 .env
 data/clients_nouveaux.json
+logs/
