@@ -8,3 +8,5 @@ __pycache__/
 # Environnement virtuel et secrets
 .venv/
 .env
+data/clients_nouveaux.json
+logs/
