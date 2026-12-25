@@ -40,7 +40,7 @@ Un agent IA qui aide un **conseiller patrimonial** à analyser la situation d'un
 
 ## Installation
 
-Prérequis : Python 3.11 ou plus, et [Ollama](https://ollama.com) avec un modèle capable d'appeler des outils (par exemple Qwen).
+Prérequis : Python 3.11 (testé avec Python 3.11.16), et [Ollama](https://ollama.com) avec un modèle capable d'appeler des outils (par exemple Qwen).
 
 ```bash
 git clone https://github.com/KAOUTAR30/agent-patrimonial.git
@@ -66,6 +66,7 @@ python -c "import sys; sys.path.insert(0, 'src'); from agent_patrimonial.agent i
 ## Tests
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
