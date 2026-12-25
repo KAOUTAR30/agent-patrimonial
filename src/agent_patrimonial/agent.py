@@ -205,7 +205,7 @@ def demander(question: str, afficher: bool = True) -> dict:
     duree = round(time.time() - debut, 1)
     agent.update_state(reglages, {"decision": {"duree_secondes": duree, "question": question}})
     return {"analyse_id": analyse_id, "reponse": reponse, "anomalies": etat.get("anomalies", []),
-            "duree_secondes": duree}
+            "duree_secondes": duree, "outils_appeles": journal.resumer_appels(etat["messages"]), "corrections_demandees": etat.get("essais", 0)}
 
 
 def valider(analyse_id: str, decision: str, commentaire: str = "") -> dict:
