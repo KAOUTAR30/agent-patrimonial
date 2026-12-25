@@ -10,3 +10,4 @@ __pycache__/
 .env
 data/clients_nouveaux.json
 logs/
+.pytest_caches/
