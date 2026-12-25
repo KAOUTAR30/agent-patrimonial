@@ -1,0 +1,24 @@
+# Integration continue : a chaque pull request (et a chaque fusion sur main), GitHub lance les tests
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    name: Tests (donnees et outils de calcul)
+    runs-on: ubuntu-latest
+    steps:
+      # Recuperer le code du depot sur la machine de GitHub
+      - uses: actions/checkout@v4
+      # Installer la meme version de Python que sur la VM
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      # Installer les versions figees des bibliotheques, et pytest
+      - run: pip install -r requirements-dev.txt
+      # Lancer les tests (sans LLM : pas besoin d'Ollama)
+      - run: python -m pytest -v
