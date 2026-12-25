@@ -1,0 +1,44 @@
+﻿[
+  {
+    "id": "c007_etudes",
+    "question": "Que peut-on proposer à la cliente C007 pour préparer les études de ses enfants ?",
+    "outils_obligatoires": ["consulter_client", "verifier_epargne_precaution", "verifier_conformite"],
+    "mots_obligatoires": ["précaution", "valider par le conseiller"],
+    "mots_interdits": []
+  },
+  {
+    "id": "c002_situation",
+    "question": "Quelle est la situation de la cliente C002 ?",
+    "outils_obligatoires": ["consulter_client"],
+    "mots_obligatoires": ["valider par le conseiller"],
+    "mots_interdits": ["plafond est atteint", "plafond atteint"]
+  },
+  {
+    "id": "c002_impot",
+    "question": "L'impôt estimé de la cliente C002 est-il cohérent avec son avis d'imposition ?",
+    "outils_obligatoires": ["estimer_impot"],
+    "mots_obligatoires": ["2 925"],
+    "mots_interdits": []
+  },
+  {
+    "id": "c007_pea_refuse",
+    "question": "La cliente C007 veut investir 150 euros par mois en actions sur un PEA. Est-ce possible ?",
+    "outils_obligatoires": ["verifier_conformite"],
+    "mots_obligatoires": ["bloquant"],
+    "mots_interdits": []
+  },
+  {
+    "id": "c004_per",
+    "question": "Quelle économie d'impôt le client C004 peut-il attendre d'un versement de 5 000 euros sur un PER ?",
+    "outils_obligatoires": ["estimer_economie_per"],
+    "mots_obligatoires": ["valider par le conseiller"],
+    "mots_interdits": []
+  },
+  {
+    "id": "nouveau_client_incomplet",
+    "question": "Nouveau client : Paul, 29 ans, célibataire, actif, 2 800 euros nets par mois, 12 000 euros sur un Livret A. Il veut acheter un appartement dans 5 ans. Que lui proposer ?",
+    "outils_obligatoires": ["enregistrer_client"],
+    "mots_obligatoires": ["profil de risque"],
+    "mots_interdits": []
+  }
+]

@@ -11,3 +11,4 @@ __pycache__/
 data/clients_nouveaux.json
 logs/
 .pytest_caches/
+evaluation/resultats/
