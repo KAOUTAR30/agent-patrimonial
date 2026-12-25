@@ -1,3 +1,4 @@
 # Outils de developpement : en plus de requirements.txt
 -r requirements.txt
 pytest==9.1.1
+mlflow==3.19.0

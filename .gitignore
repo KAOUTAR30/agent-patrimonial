@@ -12,3 +12,5 @@ data/clients_nouveaux.json
 logs/
 .pytest_caches/
 evaluation/resultats/
+mlflow.db
+mlruns/
