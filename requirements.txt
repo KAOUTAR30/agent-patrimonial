@@ -14,3 +14,8 @@ streamlit==1.65.0
 
 # Reglages lus dans le fichier .env
 python-dotenv==1.2.3
+
+# API de service
+fastapi==0.168.5
+uvicorn==0.54.0
+fastapi-offline==1.7.7
