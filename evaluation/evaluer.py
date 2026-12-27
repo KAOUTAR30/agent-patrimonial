@@ -1,4 +1,4 @@
-﻿"""
+"""
 Évaluation de l'agent : pose chaque question du jeu d'évaluation, vérifie le comportement attendu
 (outils appelés, mots attendus ou interdits, absence d'anomalie), calcule un score global
 et enregistre le tout dans MLflow (un run par évaluation).
@@ -126,6 +126,10 @@ def main() -> None:
         "empreinte_agent": empreinte(RACINE / "src" / "agent_patrimonial" / "agent.py"),
         "empreinte_outils_agent": empreinte(RACINE / "src" / "agent_patrimonial" / "outils_agent.py"),
         "empreinte_cas": empreinte(FICHIER_CAS),
+        # Les versions des données : si un client ou un paramètre change, l'empreinte change
+        "empreinte_clients": empreinte(RACINE / "data" / "clients_fictifs.json"),
+        "empreinte_parametres": empreinte(RACINE / "parametres" / "parametres_2026.json"),
+        "empreinte_hypotheses": empreinte(RACINE / "parametres" / "hypotheses_2026.json"),
     }
 
     DOSSIER_RESULTATS.mkdir(exist_ok=True)
