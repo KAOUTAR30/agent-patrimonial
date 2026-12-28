@@ -1,4 +1,4 @@
-﻿# Agent d'aide au conseil patrimonial
+# Agent d'aide au conseil patrimonial
 
 Un agent IA qui aide un **conseiller patrimonial** à analyser la situation d'un client et à préparer des propositions d'épargne **conformes à son profil**. L'agent calcule, vérifie et explique ; **le conseiller décide**.
 
@@ -80,6 +80,26 @@ Les tests vérifient les données clients et les outils de calcul (impôt, épar
 - Un nouveau client enregistré n'apparaît dans la liste qu'après le rechargement des données.
 - La fiscalité à la sortie des placements n'est pas encore prise en compte dans les simulations.
 
-## Prochaine étape : le MLOps
+## MLOps
 
-Jeu d'évaluation des réponses de l'agent, suivi des versions et des scores avec MLflow, versionnement des données et des paramètres, intégration continue, API de service et monitoring à partir du journal des analyses.
+| Étape | Mise en place |
+| --- | --- |
+| Environnement reproductible | versions figées dans `requirements.txt` et `requirements-dev.txt`, Python 3.11.16 |
+| Intégration continue | GitHub Actions lance les tests à chaque pull request (`.github/workflows/ci.yml`) |
+| Évaluation de l'agent | jeu de questions types et comportement attendu (`evaluation/`) |
+| Suivi des expériences | chaque évaluation est un run MLflow : réglages, empreintes du code et des données, scores |
+| API de service | FastAPI : santé, clients, analyses, décision du conseiller (`api/`) |
+| Déploiement sans Docker | scripts de lancement et d'arrêt, démarrage automatique à l'ouverture de session (`deploiement/`) |
+| Monitoring | page « Suivi » de l'application : décisions des conseillers, corrections, anomalies, durée |
+
+```bash
+# Évaluer l'agent et enregistrer le run dans MLflow
+python evaluation/evaluer.py
+mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+
+# Lancer et arrêter l'API (port 8000) et l'application (port 8501)
+powershell -ExecutionPolicy Bypass -File deploiement\lancer_services.ps1
+powershell -ExecutionPolicy Bypass -File deploiement\arreter_services.ps1
+```
+
+Le script de lancement contient le chemin du Python de l'environnement : à adapter sur une autre machine.
